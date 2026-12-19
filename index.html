@@ -79,7 +79,7 @@ const save=()=>{try{localStorage.setItem("echoCart",JSON.stringify(cart))}catch(
 $("mq").innerHTML=[...ANNOUNCE,...ANNOUNCE,...ANNOUNCE,...ANNOUNCE].map(t=>`<span>${esc(t)}</span>`).join("");
 $("soc").innerHTML=`<a href="https://wa.me/${WA}" target="_blank" rel="noopener">واتساب</a>`+(INSTAGRAM?`<a class="o" href="${esc(INSTAGRAM)}" target="_blank" rel="noopener">إنستجرام</a>`:"")+(TIKTOK?`<a class="o" href="${esc(TIKTOK)}" target="_blank" rel="noopener">تيك توك</a>`:"");
 
-const card=p=>`<button class="p" onclick="openP('${p.id}')"><span class="im"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.name)}">${p.img2?`<img class="b" loading="lazy" src="${esc(p.img2)}" alt="">`:""}</span><b>${esc(p.name)}</b><span class="pr">${esc(p.price)} د.ل</span></button>`;
+const card=p=>`<button class="p" onclick="openP('${p.id}')"><span class="im"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.name)}">${p.img2?`<img class="b" loading="lazy" src="${esc(p.img2)}" alt="">`:""}</span><b>${esc(p.name)}</b><span class="pr">${p.soon?"قريباً":esc(p.price)+" د.ل"}</span></button>`;
 function render(){
   const cols=[...new Set(P.filter(p=>p.col).map(p=>p.col))];
   $("cols").innerHTML=cols.map(c=>`<section class="sec"><h2>${esc(c)}</h2><div class="g">${P.filter(p=>p.col===c).map(card).join("")}</div></section>`).join("");
@@ -88,7 +88,7 @@ function render(){
 function openP(id){
   cur=P.find(p=>p.id===id);sel={size:(cur.sizes||[])[0],color:(cur.colors||[])[0]};
   const grp=(k,a)=>a&&a.length?`<b>${k==="size"?"المقاس":"اللون"}</b><div class="opt">${a.map(v=>`<button class="${sel[k]===v?"on":""}" onclick="pick('${k}',this)">${esc(v)}</button>`).join("")}</div>`:"";
-  $("sheet").innerHTML=`<img src="${esc(cur.img)}" alt="${esc(cur.name)}">${cur.img2?`<img src="${esc(cur.img2)}" alt="">`:""}<h2>${esc(cur.name)}</h2><p style="font-weight:800">${esc(cur.price)} د.ل</p><p style="color:var(--mut);margin:6px 0 12px">${esc(cur.desc||"")}</p>${grp("size",cur.sizes)}${grp("color",cur.colors)}<button class="main" onclick="add()">أضف للسلة</button><button class="main" onclick="orderNow()">اطلب الآن عبر واتساب</button><button class="ghost" onclick="closeOv()">إغلاق</button>`;
+  $("sheet").innerHTML=`<img src="${esc(cur.img)}" alt="${esc(cur.name)}">${cur.img2?`<img src="${esc(cur.img2)}" alt="">`:""}<h2>${esc(cur.name)}</h2><p style="font-weight:800">${cur.soon?"قريباً":esc(cur.price)+" د.ل"}</p><p style="color:var(--mut);margin:6px 0 12px">${esc(cur.desc||"")}</p>${grp("size",cur.sizes)}${grp("color",cur.colors)}${cur.soon?`<button class="main" disabled style="opacity:.5;cursor:default">قريباً</button>`:`<button class="main" onclick="add()">أضف للسلة</button><button class="main" onclick="orderNow()">اطلب الآن</button>`}<button class="ghost" onclick="closeOv()">إغلاق</button>`;
   $("ov").classList.add("show");
 }
 function pick(k,b){sel[k]=b.textContent;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b))}
@@ -99,14 +99,31 @@ function add(){
   save();closeOv();openCart();
 }
 const wa=t=>window.open(`https://wa.me/${WA}?text=${encodeURIComponent(t)}`,"_blank");
-const orderNow=()=>wa(`السلام عليكم، أبي نطلب من ${STORE}:\n${line({name:cur.name,price:+cur.price,size:sel.size,color:sel.color,qty:1})}`);
+let pay="",CK=[];
+const orderNow=()=>checkout([{name:cur.name,price:+cur.price,size:sel.size,color:sel.color,qty:1}]);
+const sendCart=()=>checkout(cart);
+function checkout(items){
+  CK=items;pay="";
+  const t=items.reduce((a,c)=>a+c.price*c.qty,0);
+  $("sheet").innerHTML=`<h2>طريقة الدفع</h2>`+items.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><small>${esc(c.size||"")} ${esc(c.color||"")} × ${c.qty}</small></div><div>${c.price*c.qty} د.ل</div></div>`).join("")+`<p style="margin:12px 0;font-weight:800">المجموع: ${t} د.ل</p><b>اختار طريقة الدفع</b><div class="opt"><button onclick="setPay('كاش',this)">كاش</button><button onclick="setPay('تحويل مصرفي',this)">تحويل مصرفي</button></div><div id="bk"></div><button class="main" id="go" disabled style="opacity:.5" onclick="sendOrder()">أكمل الطلب عبر واتساب</button><button class="ghost" onclick="closeOv()">إغلاق</button>`;
+  $("ov").classList.add("show");
+}
+function setPay(v,b){
+  pay=v;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b));
+  const g=$("go");g.disabled=false;g.style.opacity=1;
+  const k=[["البنك",BANK.bank],["اسم الحساب",BANK.name],["رقم الحساب",BANK.account]].filter(x=>x[1]);
+  $("bk").innerHTML=v==="تحويل مصرفي"?`<div style="border:1px solid #000;padding:12px;margin-bottom:8px">`+(k.length?k.map(x=>`<div class="row"><span>${x[0]}</span><b dir="ltr">${esc(x[1])}</b></div>`).join("")+(BANK.account?`<button class="main" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(BANK.account)}');this.textContent='تم النسخ'">نسخ رقم الحساب</button>`:""):`<p>بيانات الحساب نرسلها لك على واتساب.</p>`)+`<p style="color:var(--mut);margin-top:8px">بعد التحويل ابعت صورة الإيصال في واتساب.</p></div>`:"";
+}
+function sendOrder(){
+  const t=CK.reduce((a,c)=>a+c.price*c.qty,0);
+  wa(`السلام عليكم، أبي نطلب من ${STORE}:\n`+CK.map(line).join("\n")+`\nالمجموع: ${t} د.ل\nطريقة الدفع: ${pay}`);
+}
 function openCart(){
   const t=cart.reduce((a,c)=>a+c.price*c.qty,0);
-  $("sheet").innerHTML=`<h2>سلتك</h2>`+(cart.length?cart.map((c,i)=>`<div class="row"><div><b>${esc(c.name)}</b><small>${esc(c.size||"")} ${esc(c.color||"")} × ${c.qty}</small></div><div>${c.price*c.qty} د.ل <button class="x" onclick="rm(${i})">حذف</button></div></div>`).join("")+`<p style="margin:12px 0;font-weight:800">المجموع: ${t} د.ل</p><button class="main" onclick="sendCart()">أرسل الطلب عبر واتساب</button>`:`<p class="empty">السلة فارغة. اختار منتج وأضفه.</p>`)+`<button class="ghost" onclick="closeOv()">إغلاق</button>`;
+  $("sheet").innerHTML=`<h2>سلتك</h2>`+(cart.length?cart.map((c,i)=>`<div class="row"><div><b>${esc(c.name)}</b><small>${esc(c.size||"")} ${esc(c.color||"")} × ${c.qty}</small></div><div>${c.price*c.qty} د.ل <button class="x" onclick="rm(${i})">حذف</button></div></div>`).join("")+`<p style="margin:12px 0;font-weight:800">المجموع: ${t} د.ل</p><button class="main" onclick="sendCart()">التالي: طريقة الدفع</button>`:`<p class="empty">السلة فارغة. اختار منتج وأضفه.</p>`)+`<button class="ghost" onclick="closeOv()">إغلاق</button>`;
   $("ov").classList.add("show");
 }
 const rm=i=>{cart.splice(i,1);save();openCart()};
-const sendCart=()=>wa(`السلام عليكم، أبي نطلب من ${STORE}:\n`+cart.map(line).join("\n")+`\nالمجموع: ${cart.reduce((a,c)=>a+c.price*c.qty,0)} د.ل`);
 const closeOv=()=>$("ov").classList.remove("show");
 save();render();
 db.collection("products").orderBy("t","desc").onSnapshot(s=>{P=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>!p.hidden);render()},e=>{$("all").innerHTML=`<p class="empty">تعذر تحميل المنتجات. تأكد من إعدادات Firebase.</p>`});

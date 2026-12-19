@@ -1,9 +1,11 @@
 // ===== إعدادات المتجر =====
-const WA = "218920123111";
+const WA = "218920123111";   // رقم واتساب بالصيغة الدولية بدون +
 const STORE = "ECHO";
-const INSTAGRAM = "";
-const TIKTOK = "";
-const ANNOUNCE = ["اطلب مباشرة عبر واتساب", "ECHO - إيكو في لبلاد", "تشكيلات جديدة قريباً"];
+const INSTAGRAM = "";        // حط رابط إنستجرام هنا (اتركه فاضي لو ما فيه)
+const TIKTOK = "";           // حط رابط تيك توك هنا (اتركه فاضي لو ما فيه)
+// بيانات التحويل المصرفي (اتركها فاضية لحد ما تجهز)
+const BANK = { bank: "", name: "", account: "" };
+const ANNOUNCE = ["اطلب مباشرة عبر واتساب", "ECHO - إيكو في لبلاد", "تشكيلات جديدة قريباً"]; // الشريط المتحرك فوق
 
 const firebaseConfig = {
   apiKey: "AIzaSyCGCV5jFk41JXlD4zKyGYHOstS2dIefzGw",

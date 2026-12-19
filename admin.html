@@ -39,6 +39,7 @@ button.g{background:#e3e6ea;color:var(--ink)}button.r{background:#b3261e}
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="ft">إضافة منتج</h2><button class="g" onclick="firebase.auth().signOut()">خروج</button></div>
     <label for="nm">اسم المنتج</label><input id="nm">
     <label for="pr">السعر (د.ل)</label><input id="pr" type="number" min="0">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="so" type="checkbox" style="width:auto"> قريباً (بدون سعر)</label>
     <label for="co">المجموعة (اختياري، مثل: وصل جديد)</label><input id="co">
     <label for="sz">المقاسات (افصل بفاصلة)</label><input id="sz" placeholder="S, M, L, XL">
     <label for="cl">الألوان (افصل بفاصلة)</label><input id="cl" placeholder="أسود, أبيض">
@@ -73,7 +74,7 @@ firebase.auth().onAuthStateChanged(u=>{
   if(u)unsub=db.collection("products").orderBy("t","desc").onSnapshot(s=>{P=s.docs.map(d=>({id:d.id,...d.data()}));list()});
 });
 function list(){
-  $("list").innerHTML=P.length?P.map(p=>`<div class="item ${p.hidden?"hid":""}"><img src="${esc(p.img)}" alt=""><div class="t"><b>${esc(p.name)}</b><small>${esc(p.price)} د.ل${p.hidden?" - مخفي":""}</small></div><div class="b"><button onclick="edit('${p.id}')">تعديل</button><button class="g" onclick="tog('${p.id}',${!p.hidden})">${p.hidden?"إظهار":"إخفاء"}</button><button class="r" onclick="del('${p.id}')">حذف</button></div></div>`).join(""):"<p>ما أضفت أي منتج بعد. استخدم النموذج فوق.</p>";
+  $("list").innerHTML=P.length?P.map(p=>`<div class="item ${p.hidden?"hid":""}"><img src="${esc(p.img)}" alt=""><div class="t"><b>${esc(p.name)}</b><small>${p.soon?"قريباً":esc(p.price)+" د.ل"}${p.hidden?" - مخفي":""}</small></div><div class="b"><button onclick="edit('${p.id}')">تعديل</button><button class="g" onclick="tog('${p.id}',${!p.hidden})">${p.hidden?"إظهار":"إخفاء"}</button><button class="r" onclick="del('${p.id}')">حذف</button></div></div>`).join(""):"<p>ما أضفت أي منتج بعد. استخدم النموذج فوق.</p>";
 }
 // ضغط الصورة قبل الحفظ (حتى ~800px) عشان الموقع يبقى خفيف
 function shrink(file){return new Promise((ok,no)=>{
@@ -89,8 +90,9 @@ async function prev2(){const f=$("im2").files[0];if(!f)return;imgData2=await shr
 const arr=v=>v.split(/[,،]/).map(s=>s.trim()).filter(Boolean);
 async function saveP(){
   const old=P.find(p=>p.id===editId),img=imgData||(old&&old.img);
-  if(!$("nm").value.trim()||!$("pr").value||!img){$("msg2").textContent="اكتب الاسم والسعر وأضف صورة.";return}
-  const d={name:$("nm").value.trim(),price:+$("pr").value,sizes:arr($("sz").value),colors:arr($("cl").value),desc:$("ds").value.trim(),col:$("co").value.trim(),img,img2:imgData2||(old&&old.img2)||""};
+  const so=$("so").checked;
+  if(!$("nm").value.trim()||(!so&&!$("pr").value)||!img){$("msg2").textContent="اكتب الاسم والسعر وأضف صورة.";return}
+  const d={name:$("nm").value.trim(),price:so?0:+$("pr").value,soon:so,sizes:arr($("sz").value),colors:arr($("cl").value),desc:$("ds").value.trim(),col:$("co").value.trim(),img,img2:imgData2||(old&&old.img2)||""};
   try{
     if(editId)await db.collection("products").doc(editId).update(d);
     else await db.collection("products").add({...d,hidden:false,t:Date.now()});
@@ -99,10 +101,10 @@ async function saveP(){
 }
 function edit(id){
   const p=P.find(x=>x.id===id);editId=id;imgData=null;imgData2=null;$("co").value=p.col||"";$("pv2").hidden=!p.img2;if(p.img2)$("pv2").src=p.img2;
-  $("nm").value=p.name;$("pr").value=p.price;$("sz").value=(p.sizes||[]).join(", ");$("cl").value=(p.colors||[]).join(", ");$("ds").value=p.desc||"";
+  $("nm").value=p.name;$("pr").value=p.soon?"":p.price;$("so").checked=!!p.soon;$("sz").value=(p.sizes||[]).join(", ");$("cl").value=(p.colors||[]).join(", ");$("ds").value=p.desc||"";
   $("pv").src=p.img;$("pv").hidden=false;$("ft").textContent="تعديل منتج";scrollTo(0,0);
 }
-function reset(){editId=null;imgData=null;imgData2=null;["nm","pr","co","sz","cl","ds","im","im2"].forEach(i=>$(i).value="");$("pv").hidden=true;$("pv2").hidden=true;$("ft").textContent="إضافة منتج";$("msg2").textContent=""}
+function reset(){editId=null;imgData=null;imgData2=null;$("so").checked=false;["nm","pr","co","sz","cl","ds","im","im2"].forEach(i=>$(i).value="");$("pv").hidden=true;$("pv2").hidden=true;$("ft").textContent="إضافة منتج";$("msg2").textContent=""}
 const tog=(id,h)=>db.collection("products").doc(id).update({hidden:h});
 function del(id){if(confirm("حذف المنتج نهائياً؟"))db.collection("products").doc(id).delete()}
 </script>
