@@ -105,18 +105,19 @@ const sendCart=()=>checkout(cart);
 function checkout(items){
   CK=items;pay="";
   const t=items.reduce((a,c)=>a+c.price*c.qty,0);
-  $("sheet").innerHTML=`<h2>طريقة الدفع</h2>`+items.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><small>${esc(c.size||"")} ${esc(c.color||"")} × ${c.qty}</small></div><div>${c.price*c.qty} د.ل</div></div>`).join("")+`<p style="margin:12px 0;font-weight:800">المجموع: ${t} د.ل</p><b>اختار طريقة الدفع</b><div class="opt"><button onclick="setPay('كاش',this)">كاش</button><button onclick="setPay('تحويل مصرفي',this)">تحويل مصرفي</button></div><div id="bk"></div><button class="main" id="go" disabled style="opacity:.5" onclick="sendOrder()">أكمل الطلب عبر واتساب</button><button class="ghost" onclick="closeOv()">إغلاق</button>`;
+  $("sheet").innerHTML=`<h2>طريقة الدفع</h2>`+items.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><small>${esc(c.size||"")} ${esc(c.color||"")} × ${c.qty}</small></div><div>${c.price*c.qty} د.ل</div></div>`).join("")+`<p style="margin:12px 0;font-weight:800">المجموع: ${t} د.ل</p><b>اختار طريقة الدفع</b><div class="opt"><button onclick="setPay('كاش',this)">كاش</button><button onclick="setPay('تحويل مصرفي',this)">تحويل مصرفي</button></div><div id="bk"></div><div id="pw" hidden><label for="pl" style="font-weight:600;display:block;margin:8px 0 4px">مكان الاستلام</label><input id="pl" placeholder="المدينة والمنطقة / العنوان" oninput="chk()" style="width:100%;padding:10px;border:1px solid #000;font:inherit"></div><button class="main" id="go" disabled style="opacity:.5" onclick="sendOrder()">أكمل الطلب عبر واتساب</button><button class="ghost" onclick="closeOv()">إغلاق</button>`;
   $("ov").classList.add("show");
 }
 function setPay(v,b){
   pay=v;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b));
-  const g=$("go");g.disabled=false;g.style.opacity=1;
+  $("pw").hidden=false;chk();
   const k=[["البنك",BANK.bank],["اسم الحساب",BANK.name],["رقم الحساب",BANK.account]].filter(x=>x[1]);
   $("bk").innerHTML=v==="تحويل مصرفي"?`<div style="border:1px solid #000;padding:12px;margin-bottom:8px">`+(k.length?k.map(x=>`<div class="row"><span>${x[0]}</span><b dir="ltr">${esc(x[1])}</b></div>`).join("")+(BANK.account?`<button class="main" style="margin-top:10px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(BANK.account)}');this.textContent='تم النسخ'">نسخ رقم الحساب</button>`:""):`<p>بيانات الحساب نرسلها لك على واتساب.</p>`)+`<p style="color:var(--mut);margin-top:8px">بعد التحويل ابعت صورة الإيصال في واتساب.</p></div>`:"";
 }
+function chk(){const g=$("go"),ok=pay&&$("pl").value.trim();g.disabled=!ok;g.style.opacity=ok?1:.5}
 function sendOrder(){
   const t=CK.reduce((a,c)=>a+c.price*c.qty,0);
-  wa(`السلام عليكم، أبي نطلب من ${STORE}:\n`+CK.map(line).join("\n")+`\nالمجموع: ${t} د.ل\nطريقة الدفع: ${pay}`);
+  wa(`السلام عليكم، أبي نطلب من ${STORE}:\n`+CK.map(line).join("\n")+`\nالمجموع: ${t} د.ل\nطريقة الدفع: ${pay}\nمكان الاستلام: ${$("pl").value.trim()}`);
 }
 function openCart(){
   const t=cart.reduce((a,c)=>a+c.price*c.qty,0);
